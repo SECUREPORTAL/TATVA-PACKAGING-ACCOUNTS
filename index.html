@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tatva Packagings | Accounts Portal</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root{--brand:#0d3b73;--brand2:#1660a7;--bg:#f4f6f9;}
+body{background:var(--bg);font-family:'Segoe UI',Arial,sans-serif;}
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--brand),var(--brand2));}
+.login-card{width:400px;border:none;border-radius:14px;box-shadow:0 15px 40px rgba(0,0,0,.25);}
+.brand-title{color:var(--brand);font-weight:700;letter-spacing:.5px;}
+#topbar{background:var(--brand);color:#fff;height:56px;display:flex;align-items:center;padding:0 16px;position:sticky;top:0;z-index:1030;gap:12px;}
+#topbar .company{font-weight:700;font-size:1.05rem;}
+#topbar .tag{font-size:.72rem;opacity:.8;}
+#globalSearch{width:260px;}
+#sidebar{width:230px;min-height:calc(100vh - 56px);background:#fff;border-right:1px solid #e3e6ea;overflow-y:auto;position:sticky;top:56px;}
+#sidebar .nav-link{color:#33414f;font-size:.86rem;padding:.55rem .9rem;border-left:3px solid transparent;cursor:pointer;}
+#sidebar .nav-link i{width:20px;text-align:center;margin-right:6px;}
+#sidebar .nav-link.active,#sidebar .nav-link:hover{background:#eef4fb;color:var(--brand);border-left-color:var(--brand);}
+#mainContent{flex:1;padding:18px 22px;min-height:calc(100vh - 56px);}
+.view{display:none;}
+.view.active{display:block;}
+.kpi-card{border:none;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.06);}
+.kpi-card .num{font-size:1.45rem;font-weight:700;color:var(--brand);}
+.kpi-card .label{font-size:.72rem;color:#6c757d;text-transform:uppercase;letter-spacing:.4px;}
+.module-card{background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.06);padding:16px;}
+table.table thead{background:#f0f4f9;font-size:.76rem;text-transform:uppercase;letter-spacing:.3px;color:#4a5a6a;}
+table.table td,table.table th{font-size:.83rem;vertical-align:middle;}
+.badge-status{font-size:.72rem;}
+.toast-container{z-index:2000;}
+.item-row td{vertical-align:middle;}
+#invoicePrintArea{display:none;}
+.stat-strip{font-size:.75rem;color:#6c757d;}
+@media print{#topbar,#sidebar,.no-print{display:none !important;} #mainContent{padding:0;}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="card login-card p-4">
+    <div class="text-center mb-3">
+      <div class="brand-title fs-4">TATVA PACKAGINGS</div>
+      <div class="text-muted small">Accounts Portal — Connected to CRM</div>
+    </div>
+    <div id="loginAlert" class="alert alert-danger py-2 small d-none"></div>
+    <div class="mb-2"><label class="form-label small">Email</label><input id="loginEmail" type="email" class="form-control"></div>
+    <div class="mb-3"><label class="form-label small">Password</label><input id="loginPass" type="password" class="form-control"></div>
+    <button class="btn btn-primary w-100" onclick="doLogin()">Sign In</button>
+    <div class="text-center mt-3 small text-muted">Use your existing CRM Admin account.</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appScreen" class="d-none">
+  <div id="topbar" class="d-flex justify-content-between">
+    <div class="d-flex align-items-center gap-2">
+      <div class="company">TATVA PACKAGINGS</div>
+      <div class="tag">Accounts Portal</div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-grow-1 justify-content-end">
+      <input id="globalSearch" type="text" class="form-control form-control-sm" placeholder="Search PO / Invoice / Receipt / Client / GST / Phone" onkeydown="if(event.key==='Enter')runGlobalSearch()">
+      <button class="btn btn-sm btn-light" onclick="runGlobalSearch()"><i class="bi bi-search"></i></button>
+      <div class="small text-white" id="whoami"></div>
+      <button class="btn btn-sm btn-light" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+  <div class="d-flex">
+    <nav id="sidebar" class="d-flex flex-column py-2">
+      <a class="nav-link active" data-view="dashboard" onclick="navTo('dashboard')"><i class="bi bi-speedometer2"></i>Dashboard</a>
+      <a class="nav-link" data-view="poStatus" onclick="navTo('poStatus')"><i class="bi bi-receipt"></i>PO Status</a>
+      <a class="nav-link" data-view="generateInvoice" onclick="navTo('generateInvoice')"><i class="bi bi-file-earmark-plus"></i>Generate Invoice</a>
+      <a class="nav-link" data-view="invoices" onclick="navTo('invoices')"><i class="bi bi-file-earmark-text"></i>Invoices</a>
+      <a class="nav-link" data-view="receipts" onclick="navTo('receipts')"><i class="bi bi-cash-coin"></i>Receipts</a>
+      <a class="nav-link" data-view="ledger" onclick="navTo('ledger')"><i class="bi bi-journal-text"></i>Ledger</a>
+      <a class="nav-link" data-view="statement" onclick="navTo('statement')"><i class="bi bi-file-earmark-spreadsheet"></i>Company Statement</a>
+      <a class="nav-link" data-view="paymentHistory" onclick="navTo('paymentHistory')"><i class="bi bi-clock-history"></i>Payment History</a>
+      <a class="nav-link" data-view="reports" onclick="navTo('reports')"><i class="bi bi-bar-chart"></i>Reports</a>
+      <a class="nav-link" data-view="settings" onclick="navTo('settings')"><i class="bi bi-sliders"></i>Settings</a>
+    </nav>
+    <main id="mainContent">
+
+      <!-- DASHBOARD -->
+      <div class="view active" id="view-dashboard">
+        <h5 class="mb-3">Accounts Dashboard</h5>
+        <div class="row g-3" id="kpiRow"></div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-6"><div class="module-card"><h6>Monthly Collection</h6><canvas id="chartMonthly" height="160"></canvas></div></div>
+          <div class="col-md-6"><div class="module-card"><h6>Received vs Outstanding</h6><canvas id="chartOutstanding" height="160"></canvas></div></div>
+        </div>
+        <div class="row g-3 mt-1">
+          <div class="col-md-4"><div class="module-card"><h6>Top Outstanding Clients</h6><div id="topOutstanding" class="small"></div></div></div>
+          <div class="col-md-4"><div class="module-card"><h6>Latest Payments</h6><div id="latestPayments" class="small"></div></div></div>
+          <div class="col-md-4"><div class="module-card"><h6>Latest Invoices</h6><div id="latestInvoices" class="small"></div></div></div>
+        </div>
+      </div>
+
+      <!-- PO STATUS -->
+      <div class="view" id="view-poStatus">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="m-0">PO Status</h5>
+          <div class="d-flex gap-2">
+            <input type="text" class="form-control form-control-sm" style="width:220px" placeholder="Search..." oninput="renderPOStatus(this.value)">
+            <button class="btn btn-sm btn-outline-secondary" onclick="exportRowsCSV(poStatusHead,poStatusRowsCache,'po_status')"><i class="bi bi-download"></i> CSV</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="printElement('view-poStatus')"><i class="bi bi-printer"></i> Print</button>
+          </div>
+        </div>
+        <div class="module-card"><div class="table-responsive"><table class="table table-hover table-sm">
+          <thead><tr>
+            <th>Entry</th><th>PO Date</th><th>PO Number</th><th>Client</th><th>Manufacturer</th>
+            <th>PO Amount</th><th>Invoice Amt</th><th>Received</th><th>Balance</th>
+            <th>Invoice Status</th><th>Payment Status</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="poStatusBody"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- GENERATE INVOICE (pending PO list) -->
+      <div class="view" id="view-generateInvoice">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="m-0">Generate Invoice — Pending POs</h5>
+          <input type="text" class="form-control form-control-sm" style="width:240px" placeholder="Search PO / Client / Manufacturer" oninput="renderPendingInvoiceList(this.value)">
+        </div>
+        <div class="module-card"><div class="table-responsive"><table class="table table-hover table-sm">
+          <thead><tr><th>PO Number</th><th>PO Date</th><th>Client</th><th>Manufacturer</th><th>PO Amount</th><th>Action</th></tr></thead>
+          <tbody id="pendingInvoiceBody"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- INVOICES LIST -->
+      <div class="view" id="view-invoices">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="m-0">Invoices</h5>
+          <div class="d-flex gap-2">
+            <input type="text" class="form-control form-control-sm" style="width:220px" placeholder="Search..." oninput="renderInvoiceList(this.value)">
+            <button class="btn btn-sm btn-outline-secondary" onclick="exportRowsCSV(invoiceListHead,invoiceListRowsCache,'invoices')"><i class="bi bi-download"></i> CSV</button>
+          </div>
+        </div>
+        <div class="module-card"><div class="table-responsive"><table class="table table-hover table-sm">
+          <thead><tr><th>Invoice No</th><th>Date</th><th>PO Number</th><th>Client</th><th>Total</th><th>Received</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="invoiceListBody"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- RECEIPTS LIST -->
+      <div class="view" id="view-receipts">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="m-0">Receipts</h5>
+          <div class="d-flex gap-2">
+            <input type="text" class="form-control form-control-sm" style="width:220px" placeholder="Search..." oninput="renderReceiptList(this.value)">
+            <button class="btn btn-sm btn-outline-secondary" onclick="exportRowsCSV(receiptListHead,receiptListRowsCache,'receipts')"><i class="bi bi-download"></i> CSV</button>
+            <button class="btn btn-sm btn-primary" onclick="openReceiptModal()"><i class="bi bi-plus-lg"></i> Add Receipt</button>
+          </div>
+        </div>
+        <div class="module-card"><div class="table-responsive"><table class="table table-hover table-sm">
+          <thead><tr><th>Receipt No</th><th>Date</th><th>Invoice No</th><th>PO Number</th><th>Client</th><th>Mode</th><th>Amount</th><th>Actions</th></tr></thead>
+          <tbody id="receiptListBody"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- LEDGER -->
+      <div class="view" id="view-ledger">
+        <h5 class="mb-3">Client Ledger</h5>
+        <div class="module-card mb-2">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label small">Client</label>
+              <select id="ledgerClient" class="form-select form-select-sm" onchange="renderLedger()"></select>
+            </div>
+            <div class="col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" onclick="exportRowsCSV(ledgerHeadCache,ledgerRowsCache,'ledger')"><i class="bi bi-download"></i> CSV</button></div>
+            <div class="col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" onclick="printElement('view-ledger')"><i class="bi bi-printer"></i> Print</button></div>
+          </div>
+        </div>
+        <div class="module-card"><div class="table-responsive"><table class="table table-hover table-sm">
+          <thead><tr><th>Date</th><th>Particulars</th><th>PO Number</th><th>Invoice No</th><th>Receipt No</th><th>Debit</th><th>Credit</th><th>Balance</th></tr></thead>
+          <tbody id="ledgerBody"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- COMPANY STATEMENT -->
+      <div class="view" id="view-statement">
+        <h5 class="mb-3">Company Statement</h5>
+        <div class="module-card mb-2">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label small">Client</label>
+              <select id="stmtClient" class="form-select form-select-sm" onchange="renderStatement()"></select>
+            </div>
+            <div class="col-md-2"><label class="form-label small">From</label><input type="date" id="stmtFrom" class="form-control form-control-sm" onchange="renderStatement()"></div>
+            <div class="col-md-2"><label class="form-label small">To</label><input type="date" id="stmtTo" class="form-control form-control-sm" onchange="renderStatement()"></div>
+            <div class="col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" onclick="exportRowsCSV(stmtHeadCache,stmtRowsCache,'statement')"><i class="bi bi-download"></i> CSV</button></div>
+            <div class="col-md-2"><button class="btn btn-sm btn-outline-secondary w-100" onclick="printElement('view-statement')"><i class="bi bi-printer"></i> Print</button></div>
+          </div>
+        </div>
+        <div class="module-card mb-2 stat-strip" id="stmtSummary"></div>
+        <div class="module-card"><div class="table-responsive"><table class="table table-hover table-sm">
+          <thead><tr><th>Date</th><th>Particulars</th><th>Ref</th><th>Debit</th><th>Credit</th><th>Balance</th></tr></thead>
+          <tbody id="stmtBody"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- PAYMENT HISTORY -->
+      <div class="view" id="view-paymentHistory">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="m-0">Payment History Timeline</h5>
+          <input type="text" class="form-control form-control-sm" style="width:240px" placeholder="Search PO / Invoice" oninput="renderPaymentHistory(this.value)">
+        </div>
+        <div class="module-card"><div class="table-responsive"><table class="table table-sm">
+          <thead><tr><th>Date/Time</th><th>PO Number</th><th>Invoice No</th><th>Event</th><th>Details</th><th>User</th></tr></thead>
+          <tbody id="paymentHistoryBody"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="view" id="view-reports">
+        <h5 class="mb-3">Reports</h5>
+        <div class="mb-3 d-flex gap-2 flex-wrap">
+          <select id="reportPicker" class="form-select w-auto" onchange="renderReport()">
+            <option value="outstanding">Outstanding Report</option>
+            <option value="paid">Paid Report</option>
+            <option value="pendingInvoice">Pending Invoice Report</option>
+            <option value="monthlyCollection">Monthly Collection Report</option>
+            <option value="clientOutstanding">Client Outstanding Report</option>
+            <option value="invoiceRegister">Invoice Register</option>
+            <option value="receiptRegister">Receipt Register</option>
+            <option value="gst">GST Report</option>
+          </select>
+          <button class="btn btn-outline-secondary btn-sm" onclick="exportRowsCSV(reportHeadCache,reportRowsCache,'report')"><i class="bi bi-download"></i> Export CSV</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="printElement('view-reports')"><i class="bi bi-printer"></i> Print</button>
+        </div>
+        <div class="module-card"><div class="table-responsive"><table class="table table-hover table-sm">
+          <thead><tr id="reportHead"></tr></thead><tbody id="reportBody"></tbody>
+        </table></div></div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="view" id="view-settings">
+        <h5 class="mb-3">Company Settings (Invoice Header / Bank Details)</h5>
+        <div class="module-card" style="max-width:560px">
+          <div class="row g-2">
+            <div class="col-12"><label class="form-label small">Company Name</label><input id="setCompanyName" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="form-label small">Address</label><textarea id="setAddress" class="form-control form-control-sm" rows="2"></textarea></div>
+            <div class="col-6"><label class="form-label small">GST Number</label><input id="setGst" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="form-label small">PAN</label><input id="setPan" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="form-label small">Bank Name</label><input id="setBankName" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="form-label small">Account Number</label><input id="setAccNo" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="form-label small">IFSC</label><input id="setIfsc" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="form-label small">Branch</label><input id="setBranch" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="form-label small">Logo URL (optional)</label><input id="setLogoUrl" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="form-label small">Default Terms &amp; Conditions</label><textarea id="setTerms" class="form-control form-control-sm" rows="3"></textarea></div>
+            <div class="col-6"><label class="form-label small">Default GST %</label><input type="number" id="setGstPct" class="form-control form-control-sm"></div>
+          </div>
+          <button class="btn btn-primary btn-sm mt-3" onclick="saveSettings()">Save Settings</button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- INVOICE BUILDER MODAL -->
+<div class="modal fade" id="invoiceModal" tabindex="-1">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Generate Invoice</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2">
+          <div class="col-md-3"><label class="form-label small">PO Number</label><input id="invPoNumber" class="form-control form-control-sm" readonly></div>
+          <div class="col-md-3"><label class="form-label small">PO Date</label><input id="invPoDate" class="form-control form-control-sm" readonly></div>
+          <div class="col-md-3"><label class="form-label small">Invoice Date</label><input id="invDate" type="date" class="form-control form-control-sm"></div>
+          <div class="col-md-3"><label class="form-label small">Payment Terms</label><input id="invTerms" class="form-control form-control-sm"></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-3"><label class="form-label small">Client</label><input id="invClientName" class="form-control form-control-sm" readonly></div>
+          <div class="col-md-3"><label class="form-label small">GST Number</label><input id="invClientGst" class="form-control form-control-sm" readonly></div>
+          <div class="col-md-3"><label class="form-label small">Contact Person</label><input id="invClientContact" class="form-control form-control-sm" readonly></div>
+          <div class="col-md-3"><label class="form-label small">Phone</label><input id="invClientPhone" class="form-control form-control-sm" readonly></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-6"><label class="form-label small">Billing Address</label><input id="invClientAddress" class="form-control form-control-sm" readonly></div>
+          <div class="col-md-3"><label class="form-label small">Manufacturer</label><input id="invManufacturer" class="form-control form-control-sm" readonly></div>
+          <div class="col-md-3"><label class="form-label small">Email</label><input id="invClientEmail" class="form-control form-control-sm" readonly></div>
+        </div>
+
+        <hr>
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <b class="small">Item Details</b>
+          <button class="btn btn-sm btn-outline-primary" onclick="addInvoiceItemRow()"><i class="bi bi-plus-lg"></i> Add Row</button>
+        </div>
+        <table class="table table-sm" id="invItemsTable">
+          <thead><tr><th>Description</th><th>HSN</th><th style="width:90px">Qty</th><th style="width:110px">Rate</th><th style="width:90px">GST %</th><th style="width:120px">Amount</th><th></th></tr></thead>
+          <tbody id="invItemsBody"></tbody>
+        </table>
+
+        <div class="row g-2 mt-2">
+          <div class="col-md-3"><label class="form-label small">Freight</label><input id="invFreight" type="number" class="form-control form-control-sm" value="0" oninput="recalcInvoice()"></div>
+          <div class="col-md-3"><label class="form-label small">Packing</label><input id="invPacking" type="number" class="form-control form-control-sm" value="0" oninput="recalcInvoice()"></div>
+          <div class="col-md-3"><label class="form-label small">Insurance</label><input id="invInsurance" type="number" class="form-control form-control-sm" value="0" oninput="recalcInvoice()"></div>
+          <div class="col-md-3"><label class="form-label small">Advance %</label>
+            <select id="invAdvancePct" class="form-select form-select-sm" onchange="recalcInvoice()">
+              <option value="0">No Advance</option>
+              <option value="10">10%</option><option value="20">20%</option><option value="25">25%</option>
+              <option value="30">30%</option><option value="40">40%</option><option value="50">50%</option>
+              <option value="60">60%</option><option value="70">70%</option><option value="80">80%</option>
+              <option value="90">90%</option><option value="100">100%</option>
+              <option value="custom">Custom %</option>
+            </select>
+            <input id="invAdvanceCustom" type="number" class="form-control form-control-sm mt-1 d-none" placeholder="Custom %" oninput="recalcInvoice()">
+          </div>
+        </div>
+
+        <div class="row g-2 mt-2">
+          <div class="col-md-3"><div class="small text-muted">Sub Total</div><div class="fw-bold" id="invSubTotal">0</div></div>
+          <div class="col-md-3"><div class="small text-muted">GST Amount</div><div class="fw-bold" id="invGstTotal">0</div></div>
+          <div class="col-md-3"><div class="small text-muted">Total Amount</div><div class="fw-bold text-primary" id="invGrandTotal">0</div></div>
+          <div class="col-md-3"><div class="small text-muted">Advance / Remaining</div><div class="fw-bold" id="invAdvanceOut">0 / 0</div></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="saveInvoice()">Save Invoice</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div class="modal fade" id="receiptModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Add Receipt</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <label class="form-label small">Invoice</label>
+        <select id="rcptInvoice" class="form-select form-select-sm mb-2" onchange="fillReceiptFromInvoice()"></select>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Invoice Amount</label><input id="rcptInvAmt" class="form-control form-control-sm" readonly></div>
+          <div class="col-6"><label class="form-label small">Balance</label><input id="rcptBalance" class="form-control form-control-sm" readonly></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small">Payment Date</label><input id="rcptDate" type="date" class="form-control form-control-sm"></div>
+          <div class="col-6"><label class="form-label small">Payment Mode</label>
+            <select id="rcptMode" class="form-select form-select-sm">
+              <option>Cash</option><option>Cheque</option><option>NEFT</option><option>RTGS</option><option>UPI</option>
+            </select>
+          </div>
+          <div class="col-6"><label class="form-label small">UTR / Cheque No.</label><input id="rcptUtr" class="form-control form-control-sm"></div>
+          <div class="col-6"><label class="form-label small">Reference No.</label><input id="rcptRef" class="form-control form-control-sm"></div>
+          <div class="col-6"><label class="form-label small">Amount Received</label><input id="rcptAmount" type="number" class="form-control form-control-sm"></div>
+          <div class="col-12"><label class="form-label small">Remarks</label><input id="rcptRemarks" class="form-control form-control-sm"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="saveReceipt()">Save Receipt</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GLOBAL SEARCH MODAL -->
+<div class="modal fade" id="searchModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Search Results</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body" id="searchResultsBody"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastHost"></div>
+<div id="invoicePrintArea"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script>
+/* ================= FIREBASE (same project/config as CRM) ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyBK3-JNmbgf2mtr6F0-9mq0kPTlPvJfJII",
+  authDomain: "sales-crm-87202.firebaseapp.com",
+  projectId: "sales-crm-87202",
+  storageBucket: "sales-crm-87202.firebasestorage.app",
+  messagingSenderId: "766645090323",
+  appId: "1:766645090323:web:3196990dcbb5032e7827e6",
+  measurementId: "G-JD47Y8EC8Q"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+/* ================= STATE ================= */
+const state = {
+  uid:null, name:'', email:'', role:null,
+  clients:[], manufacturers:[], purchaseOrders:[], quotations:[],
+  invoices:[], receipts:[], paymentHistory:[], users:[],
+  settings:{ companyName:'Tatva Packagings', address:'', gst:'', pan:'', bankName:'', accountNumber:'', ifsc:'', branch:'', logoUrl:'', termsText:'', gstPercent:18 }
+};
+let currentView='dashboard';
+
+/* ================= HELPERS ================= */
+function toast(msg, type='success'){
+  const id='t'+Date.now();
+  document.getElementById('toastHost').insertAdjacentHTML('beforeend',
+   `<div class="toast align-items-center text-bg-${type} border-0" id="${id}" role="alert"><div class="d-flex">
+    <div class="toast-body">${msg}</div><button class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div></div>`);
+  new bootstrap.Toast(document.getElementById(id),{delay:3000}).show();
+}
+function esc(s){ return (s===undefined||s===null)?'':String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtMoney(n){ return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function badgeClass(v){
+  const m={'Fully Paid':'success','Received':'success','Generated':'success','Partial Paid':'info','Partial':'info',
+    'Pending':'warning','-':'secondary'};
+  return m[v]||'secondary';
+}
+
+/* ================= AUTH ================= */
+function doLogin(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const pass=document.getElementById('loginPass').value;
+  const alertBox=document.getElementById('loginAlert');
+  alertBox.classList.add('d-none');
+  auth.signInWithEmailAndPassword(email,pass).then(async cred=>{
+    const doc = await db.collection('users').doc(cred.user.uid).get();
+    if(!doc.exists || !['admin','super_admin'].includes(doc.data().role)){
+      await auth.signOut();
+      alertBox.textContent='Access denied. This login is not an Admin account.';
+      alertBox.classList.remove('d-none');
+      return;
+    }
+    state.uid=cred.user.uid; state.name=doc.data().name; state.email=email; state.role=doc.data().role;
+    enterApp();
+  }).catch(err=>{
+    alertBox.textContent=err.message; alertBox.classList.remove('d-none');
+  });
+}
+function doLogout(){ auth.signOut().then(()=>location.reload()); }
+auth.onAuthStateChanged(async user=>{
+  if(user){
+    const doc = await db.collection('users').doc(user.uid).get();
+    if(doc.exists && ['admin','super_admin'].includes(doc.data().role)){
+      state.uid=user.uid; state.name=doc.data().name; state.email=user.email; state.role=doc.data().role;
+      enterApp();
+    }
+  }
+});
+function enterApp(){
+  document.getElementById('loginScreen').classList.add('d-none');
+  document.getElementById('appScreen').classList.remove('d-none');
+  document.getElementById('whoami').textContent = state.name + ' (' + state.role + ')';
+  initListeners();
+  navTo('dashboard');
+}
+
+/* ================= NAV ================= */
+function navTo(view){
+  currentView=view;
+  document.querySelectorAll('#sidebar .nav-link').forEach(a=>a.classList.toggle('active', a.dataset.view===view));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  if(view==='dashboard') renderDashboard();
+  if(view==='poStatus') renderPOStatus('');
+  if(view==='generateInvoice') renderPendingInvoiceList('');
+  if(view==='invoices') renderInvoiceList('');
+  if(view==='receipts') renderReceiptList('');
+  if(view==='ledger'){ populateLedgerClientDropdown(); renderLedger(); }
+  if(view==='statement'){ populateStatementClientDropdown(); renderStatement(); }
+  if(view==='paymentHistory') renderPaymentHistory('');
+  if(view==='reports') renderReport();
+  if(view==='settings') loadSettingsForm();
+}
+
+/* ================= NUMBER GENERATOR (shared counters with CRM) ================= */
+function getNextNumber(prefix){
+  const ref = db.collection('counters').doc(prefix);
+  return db.runTransaction(async t=>{
+    const doc = await t.get(ref);
+    let seq = 1;
+    if(doc.exists) seq = (doc.data().seq||0)+1;
+    t.set(ref,{seq},{merge:true});
+    const yr = new Date().getFullYear();
+    return prefix + '-' + yr + '-' + String(seq).padStart(6,'0');
+  });
+}
+function logPaymentHistory(poNumber, invoiceNo, event, details){
+  db.collection('paymentHistory').add({
+    poNumber: poNumber||'', invoiceNo: invoiceNo||'', event, details: details||'',
+    user: state.name, ts: firebase.firestore.FieldValue.serverTimestamp()
+  });
+}
+
+/* ================= LOOKUP HELPERS ================= */
+function getClient(code){ return state.clients.find(c=>c.clientCode===code) || {}; }
+function getManufacturerForPO(po){
+  const q = state.quotations.find(x=>x.quoteNo===po.quoteNo);
+  if(!q) return null;
+  return state.manufacturers.find(m=>m.manufacturerCode===q.manufacturerCode) || null;
+}
+function getInvoiceForPO(poNumber){ return state.invoices.find(i=>i.poNumber===poNumber); }
+
+/* ================= PO STATUS ================= */
+let poStatusHead=['Entry','PO Date','PO Number','Client','Manufacturer','PO Amount','Invoice Amt','Received','Balance','Invoice Status','Payment Status'];
+let poStatusRowsCache=[];
+function computePOStatusRows(){
+  return state.purchaseOrders.map((po,idx)=>{
+    const client=getClient(po.clientCode);
+    const mfg=getManufacturerForPO(po);
+    const inv=getInvoiceForPO(po.poNumber);
+    let invoiceStatus = inv? 'Generated':'Pending';
+    let paymentStatus = '-';
+    if(inv){
+      if((+inv.receivedAmount||0)===0) paymentStatus='Pending';
+      else if((+inv.balanceAmount||0)>0) paymentStatus='Partial Paid';
+      else paymentStatus='Fully Paid';
+    }
+    return {
+      entry: idx+1, po, client, mfg, inv, invoiceStatus, paymentStatus
+    };
+  });
+}
+function renderPOStatus(q){
+  q=(q||'').toLowerCase();
+  let rows = computePOStatusRows();
+  if(q) rows = rows.filter(r=> [r.po.poNumber, r.client.companyName, r.mfg? r.mfg.manufacturerName:''].some(v=>(v||'').toLowerCase().includes(q)));
+  poStatusRowsCache = rows.map(r=>[r.entry, r.po.poDate, r.po.poNumber, r.client.companyName, r.mfg?r.mfg.manufacturerName:'', r.po.poAmount, r.inv?r.inv.totalAmount:'', r.inv?r.inv.receivedAmount:'', r.inv?r.inv.balanceAmount:'', r.invoiceStatus, r.paymentStatus]);
+  document.getElementById('poStatusBody').innerHTML = rows.map(r=>`
+    <tr>
+      <td>${r.entry}</td><td>${esc(r.po.poDate)}</td><td>${esc(r.po.poNumber)}</td>
+      <td>${esc(r.client.companyName)}</td><td>${esc(r.mfg?r.mfg.manufacturerName:'-')}</td>
+      <td>${fmtMoney(r.po.poAmount)}</td>
+      <td>${r.inv?fmtMoney(r.inv.totalAmount):'-'}</td>
+      <td>${r.inv?fmtMoney(r.inv.receivedAmount):'-'}</td>
+      <td>${r.inv?fmtMoney(r.inv.balanceAmount):'-'}</td>
+      <td><span class="badge bg-${badgeClass(r.invoiceStatus)} badge-status">${r.invoiceStatus}</span></td>
+      <td><span class="badge bg-${badgeClass(r.paymentStatus)} badge-status">${r.paymentStatus}</span></td>
+      <td class="no-print">
+        ${!r.inv? `<button class="btn btn-sm btn-primary" onclick="openInvoiceBuilder('${esc(r.po.poNumber)}')"><i class="bi bi-file-earmark-plus"></i></button>`
+          : `<button class="btn btn-sm btn-outline-primary" onclick="printInvoice('${r.inv.id}')" title="View/Print Invoice"><i class="bi bi-printer"></i></button>
+             ${(+r.inv.balanceAmount||0)>0? `<button class="btn btn-sm btn-outline-success" onclick="openReceiptModal('${r.inv.id}')" title="Add Receipt"><i class="bi bi-cash"></i></button>`:''}`}
+        <button class="btn btn-sm btn-outline-secondary" onclick="gotoLedgerForClient('${esc(r.po.clientCode)}')" title="Ledger"><i class="bi bi-journal-text"></i></button>
+      </td>
+    </tr>`).join('') || `<tr><td colspan="12" class="text-center text-muted">No records</td></tr>`;
+}
+function gotoLedgerForClient(code){ navTo('ledger'); document.getElementById('ledgerClient').value=code; renderLedger(); }
+
+/* ================= GENERATE INVOICE — pending PO list ================= */
+function renderPendingInvoiceList(q){
+  q=(q||'').toLowerCase();
+  let rows = state.purchaseOrders.filter(po=>!getInvoiceForPO(po.poNumber));
+  if(q) rows = rows.filter(po=>{
+    const client=getClient(po.clientCode); const mfg=getManufacturerForPO(po);
+    return [po.poNumber, client.companyName, mfg?mfg.manufacturerName:''].some(v=>(v||'').toLowerCase().includes(q));
+  });
+  document.getElementById('pendingInvoiceBody').innerHTML = rows.map(po=>{
+    const client=getClient(po.clientCode); const mfg=getManufacturerForPO(po);
+    return `<tr><td>${esc(po.poNumber)}</td><td>${esc(po.poDate)}</td><td>${esc(client.companyName)}</td><td>${esc(mfg?mfg.manufacturerName:'-')}</td><td>${fmtMoney(po.poAmount)}</td>
+      <td><button class="btn btn-sm btn-primary" onclick="openInvoiceBuilder('${esc(po.poNumber)}')"><i class="bi bi-file-earmark-plus"></i> Generate</button></td></tr>`;
+  }).join('') || `<tr><td colspan="6" class="text-center text-muted">All Purchase Orders are invoiced</td></tr>`;
+}
+
+/* ================= INVOICE BUILDER ================= */
+let invItemSeq=0;
+let currentInvoicePO=null;
+function openInvoiceBuilder(poNumber){
+  const po = state.purchaseOrders.find(p=>p.poNumber===poNumber);
+  if(!po){ toast('PO not found','danger'); return; }
+  if(getInvoiceForPO(poNumber)){ toast('Invoice already generated for this PO','danger'); return; }
+  currentInvoicePO = po;
+  const client = getClient(po.clientCode);
+  const mfg = getManufacturerForPO(po);
+  document.getElementById('invPoNumber').value = po.poNumber;
+  document.getElementById('invPoDate').value = po.poDate||'';
+  document.getElementById('invDate').value = todayStr();
+  document.getElementById('invTerms').value = state.settings.termsText||'';
+  document.getElementById('invClientName').value = client.companyName||'';
+  document.getElementById('invClientGst').value = client.gst||'';
+  document.getElementById('invClientContact').value = client.contactPerson||'';
+  document.getElementById('invClientPhone').value = client.mobile||'';
+  document.getElementById('invClientAddress').value = [client.address,client.city,client.state,client.pin].filter(Boolean).join(', ');
+  document.getElementById('invClientEmail').value = client.email||'';
+  document.getElementById('invManufacturer').value = mfg? mfg.manufacturerName : '-';
+  document.getElementById('invFreight').value = 0;
+  document.getElementById('invPacking').value = 0;
+  document.getElementById('invInsurance').value = 0;
+  document.getElementById('invAdvancePct').value = '0';
+  document.getElementById('invAdvanceCustom').classList.add('d-none');
+  document.getElementById('invItemsBody').innerHTML='';
+  invItemSeq=0;
+  addInvoiceItemRow('As per Purchase Order '+po.poNumber, '', 1, po.poAmount||0, state.settings.gstPercent||18);
+  recalcInvoice();
+  new bootstrap.Modal(document.getElementById('invoiceModal')).show();
+}
+function addInvoiceItemRow(desc,hsn,qty,rate,gst){
+  invItemSeq++;
+  const id='item'+invItemSeq;
+  const row=document.createElement('tr');
+  row.className='item-row'; row.id=id;
+  row.innerHTML=`
+    <td><input class="form-control form-control-sm" value="${esc(desc||'')}" oninput="recalcInvoice()"></td>
+    <td><input class="form-control form-control-sm" value="${esc(hsn||'')}" oninput="recalcInvoice()"></td>
+    <td><input type="number" class="form-control form-control-sm qty" value="${qty!==undefined?qty:1}" oninput="recalcInvoice()"></td>
+    <td><input type="number" class="form-control form-control-sm rate" value="${rate!==undefined?rate:0}" oninput="recalcInvoice()"></td>
+    <td><input type="number" class="form-control form-control-sm gstpct" value="${gst!==undefined?gst:(state.settings.gstPercent||18)}" oninput="recalcInvoice()"></td>
+    <td class="amount">0</td>
+    <td><button class="btn btn-sm btn-outline-danger" onclick="document.getElementById('${id}').remove();recalcInvoice()"><i class="bi bi-trash"></i></button></td>`;
+  document.getElementById('invItemsBody').appendChild(row);
+}
+document.addEventListener('change', e=>{
+  if(e.target && e.target.id==='invAdvancePct'){
+    document.getElementById('invAdvanceCustom').classList.toggle('d-none', e.target.value!=='custom');
+  }
+});
+function recalcInvoice(){
+  let subTotal=0, gstTotal=0;
+  document.querySelectorAll('#invItemsBody .item-row').forEach(row=>{
+    const qty=+row.querySelector('.qty').value||0;
+    const rate=+row.querySelector('.rate').value||0;
+    const gstpct=+row.querySelector('.gstpct').value||0;
+    const amt=qty*rate;
+    const gstAmt=amt*gstpct/100;
+    row.querySelector('.amount').textContent = fmtMoney(amt+gstAmt);
+    subTotal+=amt; gstTotal+=gstAmt;
+  });
+  const freight=+document.getElementById('invFreight').value||0;
+  const packing=+document.getElementById('invPacking').value||0;
+  const insurance=+document.getElementById('invInsurance').value||0;
+  const grand = subTotal+gstTotal+freight+packing+insurance;
+  let advPct = document.getElementById('invAdvancePct').value;
+  if(advPct==='custom') advPct = +document.getElementById('invAdvanceCustom').value||0; else advPct = +advPct;
+  const advAmt = grand*advPct/100;
+  document.getElementById('invSubTotal').textContent = fmtMoney(subTotal);
+  document.getElementById('invGstTotal').textContent = fmtMoney(gstTotal);
+  document.getElementById('invGrandTotal').textContent = fmtMoney(grand);
+  document.getElementById('invAdvanceOut').textContent = fmtMoney(advAmt)+' / '+fmtMoney(grand-advAmt);
+  return {subTotal,gstTotal,freight,packing,insurance,grand,advPct,advAmt,remaining:grand-advAmt};
+}
+async function saveInvoice(){
+  if(!currentInvoicePO){ return; }
+  const po = currentInvoicePO;
+  const client = getClient(po.clientCode);
+  const mfg = getManufacturerForPO(po);
+  const items=[];
+  document.querySelectorAll('#invItemsBody .item-row').forEach(row=>{
+    const desc=row.children[0].querySelector('input').value;
+    const hsn=row.children[1].querySelector('input').value;
+    const qty=+row.querySelector('.qty').value||0;
+    const rate=+row.querySelector('.rate').value||0;
+    const gstpct=+row.querySelector('.gstpct').value||0;
+    items.push({description:desc,hsn,quantity:qty,rate,gstPercent:gstpct,amount:qty*rate});
+  });
+  if(items.length===0){ toast('Add at least one item','danger'); return; }
+  const calc = recalcInvoice();
+  const invoiceNo = await getNextNumber('INV');
+  const data = {
+    invoiceNo, invoiceDate: document.getElementById('invDate').value || todayStr(),
+    poNumber: po.poNumber, poDate: po.poDate||'',
+    clientCode: po.clientCode, clientName: client.companyName||'',
+    billingAddress: document.getElementById('invClientAddress').value,
+    gstNumber: client.gst||'', pan: client.pan||'', state: client.state||'',
+    contactPerson: client.contactPerson||'', phone: client.mobile||'', email: client.email||'',
+    manufacturerCode: mfg? mfg.manufacturerCode:'', manufacturerName: mfg? mfg.manufacturerName:'',
+    items,
+    subTotal: calc.subTotal, gstAmount: calc.gstTotal, freight: calc.freight, packing: calc.packing, insurance: calc.insurance,
+    totalAmount: calc.grand,
+    advancePercent: calc.advPct, advanceAmount: calc.advAmt, remainingAmount: calc.remaining,
+    paymentTerms: document.getElementById('invTerms').value,
+    receivedAmount: 0, balanceAmount: calc.grand, status:'Pending',
+    createdBy: state.name, createdByUid: state.uid,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+  try{
+    await db.collection('invoices').add(data);
+    logPaymentHistory(po.poNumber, invoiceNo, 'Invoice Generated', 'Total '+fmtMoney(calc.grand));
+    toast('Invoice '+invoiceNo+' generated');
+    bootstrap.Modal.getInstance(document.getElementById('invoiceModal')).hide();
+    navTo('poStatus');
+  }catch(e){ toast(e.message,'danger'); }
+}
+
+/* ================= INVOICE LIST / PRINT ================= */
+let invoiceListHead=['Invoice No','Date','PO Number','Client','Total','Received','Balance','Status'];
+let invoiceListRowsCache=[];
+function renderInvoiceList(q){
+  q=(q||'').toLowerCase();
+  let rows = state.invoices.slice().sort((a,b)=>(b.invoiceDate||'').localeCompare(a.invoiceDate||''));
+  if(q) rows = rows.filter(i=>[i.invoiceNo,i.poNumber,i.clientName].some(v=>(v||'').toLowerCase().includes(q)));
+  invoiceListRowsCache = rows.map(i=>[i.invoiceNo,i.invoiceDate,i.poNumber,i.clientName,i.totalAmount,i.receivedAmount,i.balanceAmount,i.status]);
+  document.getElementById('invoiceListBody').innerHTML = rows.map(i=>`
+    <tr><td>${esc(i.invoiceNo)}</td><td>${esc(i.invoiceDate)}</td><td>${esc(i.poNumber)}</td><td>${esc(i.clientName)}</td>
+    <td>${fmtMoney(i.totalAmount)}</td><td>${fmtMoney(i.receivedAmount)}</td><td>${fmtMoney(i.balanceAmount)}</td>
+    <td><span class="badge bg-${badgeClass(i.status)} badge-status">${esc(i.status)}</span></td>
+    <td><button class="btn btn-sm btn-outline-primary" onclick="printInvoice('${i.id}')"><i class="bi bi-printer"></i></button>
+    ${(+i.balanceAmount||0)>0? `<button class="btn btn-sm btn-outline-success" onclick="openReceiptModal('${i.id}')"><i class="bi bi-cash"></i></button>`:''}</td></tr>`).join('')
+    || `<tr><td colspan="9" class="text-center text-muted">No invoices yet</td></tr>`;
+}
+function printInvoice(invoiceId){
+  const inv = state.invoices.find(i=>i.id===invoiceId);
+  if(!inv){ toast('Invoice not found','danger'); return; }
+  const s = state.settings;
+  const itemsRows = (inv.items||[]).map((it,idx)=>`
+    <tr><td>${idx+1}</td><td>${esc(it.description)}</td><td>${esc(it.hsn)}</td><td>${it.quantity}</td>
+    <td>${fmtMoney(it.rate)}</td><td>${it.gstPercent}%</td><td>${fmtMoney(it.quantity*it.rate)}</td></tr>`).join('');
+  const html = `<html><head><title>${esc(inv.invoiceNo)}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>body{font-family:Arial,sans-serif;color:#222;padding:24px;} .hdr{display:flex;justify-content:space-between;border-bottom:3px solid #0d3b73;padding-bottom:12px;margin-bottom:16px;}
+  .brand{font-size:1.4rem;font-weight:700;color:#0d3b73;} table{width:100%;} .totals td{font-weight:600;}
+  .footer{margin-top:40px;display:flex;justify-content:space-between;font-size:.85rem;color:#555;}
+  .watermark{position:fixed;top:40%;left:20%;font-size:5rem;color:#0d3b7311;transform:rotate(-25deg);z-index:-1;}
+  </style></head><body>
+  <div class="watermark">${esc(s.companyName||'TATVA PACKAGINGS')}</div>
+  <div class="hdr">
+    <div>${s.logoUrl?`<img src="${esc(s.logoUrl)}" style="max-height:60px">`:''}<div class="brand">${esc(s.companyName||'Tatva Packagings')}</div>
+    <div class="small">${esc(s.address||'')}</div><div class="small">GSTIN: ${esc(s.gst||'')} | PAN: ${esc(s.pan||'')}</div></div>
+    <div class="text-end"><h4>TAX INVOICE</h4><div>Invoice No: <b>${esc(inv.invoiceNo)}</b></div><div>Date: ${esc(inv.invoiceDate)}</div><div>PO Number: ${esc(inv.poNumber)}</div></div>
+  </div>
+  <div class="row mb-3"><div class="col-6"><b>Bill To:</b><br>${esc(inv.clientName)}<br>${esc(inv.billingAddress)}<br>GSTIN: ${esc(inv.gstNumber)}<br>Contact: ${esc(inv.contactPerson)} | ${esc(inv.phone)}</div>
+  <div class="col-6 text-end"><b>Manufacturer:</b> ${esc(inv.manufacturerName||'-')}<br><b>Payment Terms:</b> ${esc(inv.paymentTerms||'-')}</div></div>
+  <table class="table table-bordered table-sm"><thead><tr><th>#</th><th>Description</th><th>HSN</th><th>Qty</th><th>Rate</th><th>GST%</th><th>Amount</th></tr></thead>
+  <tbody>${itemsRows}</tbody></table>
+  <table class="table table-sm totals w-50 ms-auto">
+    <tr><td>Sub Total</td><td class="text-end">${fmtMoney(inv.subTotal)}</td></tr>
+    <tr><td>GST</td><td class="text-end">${fmtMoney(inv.gstAmount)}</td></tr>
+    <tr><td>Freight</td><td class="text-end">${fmtMoney(inv.freight)}</td></tr>
+    <tr><td>Packing</td><td class="text-end">${fmtMoney(inv.packing)}</td></tr>
+    <tr><td>Insurance</td><td class="text-end">${fmtMoney(inv.insurance)}</td></tr>
+    <tr class="border-top"><td>Total Amount</td><td class="text-end">${fmtMoney(inv.totalAmount)}</td></tr>
+    <tr><td>Advance (${inv.advancePercent}%)</td><td class="text-end">${fmtMoney(inv.advanceAmount)}</td></tr>
+    <tr><td>Remaining</td><td class="text-end">${fmtMoney(inv.remainingAmount)}</td></tr>
+    <tr><td>Received Till Date</td><td class="text-end">${fmtMoney(inv.receivedAmount)}</td></tr>
+    <tr><td><b>Balance Due</b></td><td class="text-end"><b>${fmtMoney(inv.balanceAmount)}</b></td></tr>
+  </table>
+  <div class="mt-3"><b>Bank Details:</b> ${esc(s.bankName||'')}, A/C ${esc(s.accountNumber||'')}, IFSC ${esc(s.ifsc||'')}, Branch ${esc(s.branch||'')}</div>
+  <div class="mt-2"><b>Terms &amp; Conditions:</b> ${esc(inv.paymentTerms||s.termsText||'-')}</div>
+  <div class="footer"><div>Printed on ${new Date().toLocaleString()}</div><div>Authorized Signatory — ${esc(s.companyName||'')}</div></div>
+  </body></html>`;
+  const w=window.open('','_blank'); w.document.write(html); w.document.close(); setTimeout(()=>w.print(),400);
+}
+
+/* ================= RECEIPTS ================= */
+let receiptListHead=['Receipt No','Date','Invoice No','PO Number','Client','Mode','Amount'];
+let receiptListRowsCache=[];
+function renderReceiptList(q){
+  q=(q||'').toLowerCase();
+  let rows = state.receipts.slice().sort((a,b)=>(b.receiptDate||'').localeCompare(a.receiptDate||''));
+  if(q) rows = rows.filter(r=>[r.receiptNo,r.invoiceNo,r.poNumber,r.clientName].some(v=>(v||'').toLowerCase().includes(q)));
+  receiptListRowsCache = rows.map(r=>[r.receiptNo,r.receiptDate,r.invoiceNo,r.poNumber,r.clientName,r.paymentMode,r.amountReceived]);
+  document.getElementById('receiptListBody').innerHTML = rows.map(r=>`
+    <tr><td>${esc(r.receiptNo)}</td><td>${esc(r.receiptDate)}</td><td>${esc(r.invoiceNo)}</td><td>${esc(r.poNumber)}</td>
+    <td>${esc(r.clientName)}</td><td>${esc(r.paymentMode)}</td><td>${fmtMoney(r.amountReceived)}</td>
+    <td><button class="btn btn-sm btn-outline-primary" onclick="printReceipt('${r.id}')"><i class="bi bi-printer"></i></button></td></tr>`).join('')
+    || `<tr><td colspan="8" class="text-center text-muted">No receipts yet</td></tr>`;
+}
+function openReceiptModal(invoiceId){
+  const sel = document.getElementById('rcptInvoice');
+  const openInvoices = state.invoices.filter(i=>(+i.balanceAmount||0)>0);
+  sel.innerHTML = '<option value="">-- Select Invoice --</option>' + openInvoices.map(i=>`<option value="${i.id}">${esc(i.invoiceNo)} — ${esc(i.clientName)} (Bal: ${fmtMoney(i.balanceAmount)})</option>`).join('');
+  document.getElementById('rcptDate').value = todayStr();
+  document.getElementById('rcptMode').value='NEFT';
+  document.getElementById('rcptUtr').value=''; document.getElementById('rcptRef').value='';
+  document.getElementById('rcptAmount').value=''; document.getElementById('rcptRemarks').value='';
+  if(invoiceId){ sel.value = invoiceId; }
+  fillReceiptFromInvoice();
+  new bootstrap.Modal(document.getElementById('receiptModal')).show();
+}
+function fillReceiptFromInvoice(){
+  const id = document.getElementById('rcptInvoice').value;
+  const inv = state.invoices.find(i=>i.id===id);
+  document.getElementById('rcptInvAmt').value = inv? fmtMoney(inv.totalAmount) : '';
+  document.getElementById('rcptBalance').value = inv? fmtMoney(inv.balanceAmount) : '';
+}
+async function saveReceipt(){
+  const invoiceId = document.getElementById('rcptInvoice').value;
+  const inv = state.invoices.find(i=>i.id===invoiceId);
+  if(!inv){ toast('Select an invoice','danger'); return; }
+  const amount = +document.getElementById('rcptAmount').value || 0;
+  if(amount<=0){ toast('Enter a valid amount','danger'); return; }
+  if(amount > (+inv.balanceAmount||0) + 0.01){ toast('Amount exceeds balance due','danger'); return; }
+  const receiptNo = await getNextNumber('REC');
+  const data = {
+    receiptNo, receiptDate: document.getElementById('rcptDate').value || todayStr(),
+    invoiceNo: inv.invoiceNo, invoiceId: inv.id, poNumber: inv.poNumber,
+    clientCode: inv.clientCode, clientName: inv.clientName,
+    paymentMode: document.getElementById('rcptMode').value,
+    utr: document.getElementById('rcptUtr').value, refNumber: document.getElementById('rcptRef').value,
+    amountReceived: amount, remarks: document.getElementById('rcptRemarks').value,
+    createdBy: state.name, createdByUid: state.uid,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+  try{
+    await db.collection('receipts').add(data);
+    const newReceived = (+inv.receivedAmount||0)+amount;
+    const newBalance = (+inv.totalAmount||0)-newReceived;
+    const newStatus = newBalance<=0.01 ? 'Fully Paid' : (newReceived>0? 'Partial':'Pending');
+    await db.collection('invoices').doc(inv.id).update({ receivedAmount:newReceived, balanceAmount:Math.max(newBalance,0), status:newStatus });
+    logPaymentHistory(inv.poNumber, inv.invoiceNo, 'Payment Received', fmtMoney(amount)+' via '+data.paymentMode);
+    if(newStatus==='Fully Paid') logPaymentHistory(inv.poNumber, inv.invoiceNo, 'Invoice Closed', 'Fully paid');
+    toast('Receipt '+receiptNo+' saved');
+    bootstrap.Modal.getInstance(document.getElementById('receiptModal')).hide();
+  }catch(e){ toast(e.message,'danger'); }
+}
+function printReceipt(receiptId){
+  const r = state.receipts.find(x=>x.id===receiptId);
+  if(!r) return;
+  const s=state.settings;
+  const html=`<html><head><title>${esc(r.receiptNo)}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"></head>
+  <body class="p-4"><div class="d-flex justify-content-between border-bottom border-3 pb-2 mb-3">
+  <h4>${esc(s.companyName||'Tatva Packagings')}</h4><h5>PAYMENT RECEIPT</h5></div>
+  <p>Receipt No: <b>${esc(r.receiptNo)}</b> &nbsp; Date: ${esc(r.receiptDate)}</p>
+  <p>Received from: <b>${esc(r.clientName)}</b><br>Against Invoice: ${esc(r.invoiceNo)} (PO ${esc(r.poNumber)})</p>
+  <table class="table table-bordered w-50"><tr><td>Amount Received</td><td>${fmtMoney(r.amountReceived)}</td></tr>
+  <tr><td>Payment Mode</td><td>${esc(r.paymentMode)}</td></tr><tr><td>UTR/Cheque No.</td><td>${esc(r.utr||'-')}</td></tr>
+  <tr><td>Reference</td><td>${esc(r.refNumber||'-')}</td></tr><tr><td>Remarks</td><td>${esc(r.remarks||'-')}</td></tr></table>
+  <div class="mt-5 d-flex justify-content-between small text-muted"><div>Printed ${new Date().toLocaleString()}</div><div>Authorized Signatory</div></div>
+  </body></html>`;
+  const w=window.open('','_blank'); w.document.write(html); w.document.close(); setTimeout(()=>w.print(),400);
+}
+
+/* ================= LEDGER ================= */
+let ledgerHeadCache=['Date','Particulars','PO Number','Invoice No','Receipt No','Debit','Credit','Balance'];
+let ledgerRowsCache=[];
+function populateLedgerClientDropdown(){
+  const sel=document.getElementById('ledgerClient');
+  sel.innerHTML = state.clients.map(c=>`<option value="${esc(c.clientCode)}">${esc(c.clientCode)} - ${esc(c.companyName)}</option>`).join('');
+}
+function renderLedger(){
+  const code = document.getElementById('ledgerClient').value;
+  const entries=[];
+  state.invoices.filter(i=>i.clientCode===code).forEach(i=> entries.push({date:i.invoiceDate,particulars:'Invoice '+i.invoiceNo,po:i.poNumber,invoice:i.invoiceNo,receipt:'',debit:i.totalAmount,credit:0}));
+  state.receipts.filter(r=>r.clientCode===code).forEach(r=> entries.push({date:r.receiptDate,particulars:'Payment Received',po:r.poNumber,invoice:r.invoiceNo,receipt:r.receiptNo,debit:0,credit:r.amountReceived}));
+  entries.sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  let bal=0;
+  ledgerRowsCache=[];
+  document.getElementById('ledgerBody').innerHTML = entries.map(e=>{
+    bal += (+e.debit||0)-(+e.credit||0);
+    ledgerRowsCache.push([e.date,e.particulars,e.po,e.invoice,e.receipt,e.debit,e.credit,bal]);
+    return `<tr><td>${esc(e.date)}</td><td>${esc(e.particulars)}</td><td>${esc(e.po)}</td><td>${esc(e.invoice)}</td><td>${esc(e.receipt)}</td>
+    <td>${e.debit?fmtMoney(e.debit):''}</td><td>${e.credit?fmtMoney(e.credit):''}</td><td>${fmtMoney(bal)}</td></tr>`;
+  }).join('') || `<tr><td colspan="8" class="text-center text-muted">No ledger entries</td></tr>`;
+}
+
+/* ================= COMPANY STATEMENT ================= */
+let stmtHeadCache=['Date','Particulars','Ref','Debit','Credit','Balance'];
+let stmtRowsCache=[];
+function populateStatementClientDropdown(){
+  const sel=document.getElementById('stmtClient');
+  sel.innerHTML = '<option value="">-- All Clients --</option>' + state.clients.map(c=>`<option value="${esc(c.clientCode)}">${esc(c.clientCode)} - ${esc(c.companyName)}</option>`).join('');
+}
+function renderStatement(){
+  const code = document.getElementById('stmtClient').value;
+  const from = document.getElementById('stmtFrom').value;
+  const to = document.getElementById('stmtTo').value;
+  let entries=[];
+  state.invoices.filter(i=>!code || i.clientCode===code).forEach(i=> entries.push({date:i.invoiceDate,particulars:'Invoice '+i.invoiceNo+' — '+i.clientName,ref:i.poNumber,debit:i.totalAmount,credit:0}));
+  state.receipts.filter(r=>!code || r.clientCode===code).forEach(r=> entries.push({date:r.receiptDate,particulars:'Receipt '+r.receiptNo+' — '+r.clientName,ref:r.invoiceNo,debit:0,credit:r.amountReceived}));
+  entries.sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  let opening=0;
+  entries.forEach(e=>{ if(from && (e.date||'') < from) opening += (+e.debit||0)-(+e.credit||0); });
+  let filtered = entries.filter(e=> (!from || (e.date||'')>=from) && (!to || (e.date||'')<=to) );
+  let bal=opening;
+  stmtRowsCache=[];
+  let totalDebit=0, totalCredit=0;
+  document.getElementById('stmtBody').innerHTML = filtered.map(e=>{
+    bal += (+e.debit||0)-(+e.credit||0); totalDebit+=(+e.debit||0); totalCredit+=(+e.credit||0);
+    stmtRowsCache.push([e.date,e.particulars,e.ref,e.debit,e.credit,bal]);
+    return `<tr><td>${esc(e.date)}</td><td>${esc(e.particulars)}</td><td>${esc(e.ref)}</td>
+    <td>${e.debit?fmtMoney(e.debit):''}</td><td>${e.credit?fmtMoney(e.credit):''}</td><td>${fmtMoney(bal)}</td></tr>`;
+  }).join('') || `<tr><td colspan="6" class="text-center text-muted">No entries</td></tr>`;
+  document.getElementById('stmtSummary').innerHTML = `Opening Balance: <b>${fmtMoney(opening)}</b> &nbsp;|&nbsp; Total Debit: <b>${fmtMoney(totalDebit)}</b> &nbsp;|&nbsp; Total Credit: <b>${fmtMoney(totalCredit)}</b> &nbsp;|&nbsp; Closing Balance: <b>${fmtMoney(bal)}</b> &nbsp;|&nbsp; Outstanding: <b>${fmtMoney(bal)}</b>`;
+}
+
+/* ================= PAYMENT HISTORY ================= */
+function renderPaymentHistory(q){
+  q=(q||'').toLowerCase();
+  let rows = state.paymentHistory.slice();
+  if(q) rows = rows.filter(r=>[r.poNumber,r.invoiceNo].some(v=>(v||'').toLowerCase().includes(q)));
+  document.getElementById('paymentHistoryBody').innerHTML = rows.map(r=>`
+    <tr><td>${r.ts&&r.ts.toDate? r.ts.toDate().toLocaleString():''}</td><td>${esc(r.poNumber)}</td><td>${esc(r.invoiceNo)}</td>
+    <td>${esc(r.event)}</td><td>${esc(r.details)}</td><td>${esc(r.user)}</td></tr>`).join('')
+    || `<tr><td colspan="6" class="text-center text-muted">No history</td></tr>`;
+}
+
+/* ================= REPORTS ================= */
+let reportHeadCache=[]; let reportRowsCache=[];
+function renderReport(){
+  const key = document.getElementById('reportPicker').value;
+  let head=[], rows=[];
+  if(key==='outstanding'){
+    head=['Invoice No','Client','PO Number','Total','Received','Balance','Status'];
+    rows = state.invoices.filter(i=>(+i.balanceAmount||0)>0).map(i=>[i.invoiceNo,i.clientName,i.poNumber,i.totalAmount,i.receivedAmount,i.balanceAmount,i.status]);
+  } else if(key==='paid'){
+    head=['Invoice No','Client','PO Number','Total','Paid Date Range','Status'];
+    rows = state.invoices.filter(i=>i.status==='Fully Paid').map(i=>[i.invoiceNo,i.clientName,i.poNumber,i.totalAmount,'-',i.status]);
+  } else if(key==='pendingInvoice'){
+    head=['PO Number','Client','PO Date','PO Amount'];
+    rows = state.purchaseOrders.filter(po=>!getInvoiceForPO(po.poNumber)).map(po=>[po.poNumber,getClient(po.clientCode).companyName,po.poDate,po.poAmount]);
+  } else if(key==='monthlyCollection'){
+    head=['Month','Collection'];
+    const byMonth={};
+    state.receipts.forEach(r=>{ const m=(r.receiptDate||'').slice(0,7)||'Unknown'; byMonth[m]=(byMonth[m]||0)+(+r.amountReceived||0); });
+    rows = Object.keys(byMonth).sort().map(m=>[m,byMonth[m]]);
+  } else if(key==='clientOutstanding'){
+    head=['Client','Total Invoiced','Total Received','Outstanding'];
+    const map={};
+    state.invoices.forEach(i=>{ map[i.clientCode]=map[i.clientCode]||{name:i.clientName,inv:0,rec:0}; map[i.clientCode].inv+=(+i.totalAmount||0); map[i.clientCode].rec+=(+i.receivedAmount||0); });
+    rows = Object.values(map).map(v=>[v.name,v.inv,v.rec,v.inv-v.rec]);
+  } else if(key==='invoiceRegister'){
+    head=['Invoice No','Date','Client','PO Number','Total'];
+    rows = state.invoices.map(i=>[i.invoiceNo,i.invoiceDate,i.clientName,i.poNumber,i.totalAmount]);
+  } else if(key==='receiptRegister'){
+    head=['Receipt No','Date','Client','Invoice No','Amount'];
+    rows = state.receipts.map(r=>[r.receiptNo,r.receiptDate,r.clientName,r.invoiceNo,r.amountReceived]);
+  } else if(key==='gst'){
+    head=['Invoice No','Client','Sub Total','GST Amount','Total'];
+    rows = state.invoices.map(i=>[i.invoiceNo,i.clientName,i.subTotal,i.gstAmount,i.totalAmount]);
+  }
+  reportHeadCache=head; reportRowsCache=rows;
+  document.getElementById('reportHead').innerHTML = head.map(h=>'<th>'+h+'</th>').join('');
+  document.getElementById('reportBody').innerHTML = rows.map(r=>'<tr>'+r.map((c,idx)=>{
+    const isMoney = head[idx] && /Amount|Total|Received|Balance|Collection|Invoiced|Outstanding/.test(head[idx]) && typeof c==='number';
+    return '<td>'+esc(isMoney? fmtMoney(c): c)+'</td>';
+  }).join('')+'</tr>').join('') || `<tr><td colspan="${head.length}" class="text-center text-muted">No data</td></tr>`;
+}
+
+/* ================= EXPORT / PRINT ================= */
+function exportRowsCSV(head, rows, filename){
+  let csv = head.join(',')+'\n';
+  rows.forEach(r=>{ csv += r.map(c=>'"'+(c===undefined||c===null?'':c)+'"').join(',')+'\n'; });
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename+'.csv'; a.click();
+}
+function printElement(id){
+  const el=document.getElementById(id);
+  const w=window.open('','_blank'); w.document.write('<html><head><title>Print</title>'+
+    '<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"></head><body class="p-3">'+el.innerHTML+'</body></html>');
+  w.document.close(); setTimeout(()=>w.print(),400);
+}
+
+/* ================= GLOBAL SEARCH ================= */
+function runGlobalSearch(){
+  const q=(document.getElementById('globalSearch').value||'').toLowerCase().trim();
+  if(!q) return;
+  let results=[];
+  state.purchaseOrders.filter(po=>(po.poNumber||'').toLowerCase().includes(q)).forEach(po=>results.push({type:'PO',label:po.poNumber+' — '+getClient(po.clientCode).companyName,action:()=>{navTo('poStatus');}}));
+  state.invoices.filter(i=>[i.invoiceNo,i.clientName,i.gstNumber].some(v=>(v||'').toLowerCase().includes(q))).forEach(i=>results.push({type:'Invoice',label:i.invoiceNo+' — '+i.clientName,action:()=>printInvoice(i.id)}));
+  state.receipts.filter(r=>(r.receiptNo||'').toLowerCase().includes(q)).forEach(r=>results.push({type:'Receipt',label:r.receiptNo+' — '+r.clientName,action:()=>printReceipt(r.id)}));
+  state.clients.filter(c=>[c.companyName,c.mobile,c.gst].some(v=>(v||'').toLowerCase().includes(q))).forEach(c=>results.push({type:'Client',label:c.companyName+' ('+c.mobile+')',action:()=>{navTo('ledger');document.getElementById('ledgerClient').value=c.clientCode;renderLedger();}}));
+  document.getElementById('searchResultsBody').innerHTML = results.length? results.map((r,idx)=>
+    `<div class="d-flex justify-content-between border-bottom py-2"><div><span class="badge bg-secondary me-2">${r.type}</span>${esc(r.label)}</div>
+    <button class="btn btn-sm btn-outline-primary" onclick="execSearchResult(${idx})">Open</button></div>`).join('')
+    : '<div class="text-muted">No results found.</div>';
+  window._searchResults = results;
+  new bootstrap.Modal(document.getElementById('searchModal')).show();
+}
+function execSearchResult(idx){
+  const r = window._searchResults[idx];
+  bootstrap.Modal.getInstance(document.getElementById('searchModal')).hide();
+  if(r && r.action) r.action();
+}
+
+/* ================= DASHBOARD ================= */
+function renderDashboard(){
+  const totalPOs = state.purchaseOrders.length;
+  const totalPOValue = state.purchaseOrders.reduce((s,p)=>s+(+p.poAmount||0),0);
+  const invoicesGenerated = state.invoices.length;
+  const pendingInvoice = state.purchaseOrders.filter(po=>!getInvoiceForPO(po.poNumber)).length;
+  const totalReceived = state.receipts.reduce((s,r)=>s+(+r.amountReceived||0),0);
+  const outstanding = state.invoices.reduce((s,i)=>s+(+i.balanceAmount||0),0);
+  const fullyPaid = state.invoices.filter(i=>i.status==='Fully Paid').length;
+  const partialPaid = state.invoices.filter(i=>i.status==='Partial').length;
+  const pendingPayments = state.invoices.filter(i=>i.status==='Pending').length;
+  const today = todayStr();
+  const todaysCollection = state.receipts.filter(r=>r.receiptDate===today).reduce((s,r)=>s+(+r.amountReceived||0),0);
+  const thisMonth = today.slice(0,7);
+  const monthCollection = state.receipts.filter(r=>(r.receiptDate||'').slice(0,7)===thisMonth).reduce((s,r)=>s+(+r.amountReceived||0),0);
+
+  const k=[
+    {label:'Total Purchase Orders', num:totalPOs},
+    {label:'Total PO Amount', num:fmtMoney(totalPOValue)},
+    {label:'Invoices Generated', num:invoicesGenerated},
+    {label:'Pending Invoice', num:pendingInvoice},
+    {label:'Total Received', num:fmtMoney(totalReceived)},
+    {label:'Outstanding Amount', num:fmtMoney(outstanding)},
+    {label:'Fully Paid', num:fullyPaid},
+    {label:'Partial Paid', num:partialPaid},
+    {label:'Pending Payments', num:pendingPayments},
+    {label:"Today's Collection", num:fmtMoney(todaysCollection)},
+    {label:'This Month Collection', num:fmtMoney(monthCollection)},
+  ];
+  document.getElementById('kpiRow').innerHTML = k.map(x=>`
+    <div class="col-6 col-md-3"><div class="kpi-card p-3"><div class="num">${x.num}</div><div class="label">${x.label}</div></div></div>`).join('');
+
+  // Top outstanding clients
+  const map={};
+  state.invoices.forEach(i=>{ if((+i.balanceAmount||0)>0){ map[i.clientCode]=map[i.clientCode]||{name:i.clientName,bal:0}; map[i.clientCode].bal+=(+i.balanceAmount||0); } });
+  const top = Object.values(map).sort((a,b)=>b.bal-a.bal).slice(0,6);
+  document.getElementById('topOutstanding').innerHTML = top.map(t=>`<div class="d-flex justify-content-between border-bottom py-1"><span>${esc(t.name)}</span><b>${fmtMoney(t.bal)}</b></div>`).join('') || 'No outstanding.';
+
+  const latestPay = state.receipts.slice().sort((a,b)=>(b.receiptDate||'').localeCompare(a.receiptDate||'')).slice(0,6);
+  document.getElementById('latestPayments').innerHTML = latestPay.map(r=>`<div class="d-flex justify-content-between border-bottom py-1"><span>${esc(r.clientName)}</span><b>${fmtMoney(r.amountReceived)}</b></div>`).join('') || 'No payments yet.';
+
+  const latestInv = state.invoices.slice().sort((a,b)=>(b.invoiceDate||'').localeCompare(a.invoiceDate||'')).slice(0,6);
+  document.getElementById('latestInvoices').innerHTML = latestInv.map(i=>`<div class="d-flex justify-content-between border-bottom py-1"><span>${esc(i.invoiceNo)}</span><b>${fmtMoney(i.totalAmount)}</b></div>`).join('') || 'No invoices yet.';
+
+  drawCharts();
+}
+let chartMonthly, chartOutstanding;
+function drawCharts(){
+  const byMonth={};
+  state.receipts.forEach(r=>{ const m=(r.receiptDate||'').slice(0,7)||'Unknown'; byMonth[m]=(byMonth[m]||0)+(+r.amountReceived||0); });
+  const labels=Object.keys(byMonth).sort();
+  const data=labels.map(l=>byMonth[l]);
+  const ctx1=document.getElementById('chartMonthly').getContext('2d');
+  if(chartMonthly) chartMonthly.destroy();
+  chartMonthly = new Chart(ctx1,{type:'bar',data:{labels,datasets:[{label:'Collection',data,backgroundColor:'#1660a7'}]},options:{plugins:{legend:{display:false}}}});
+
+  const received = state.invoices.reduce((s,i)=>s+(+i.receivedAmount||0),0);
+  const outstanding = state.invoices.reduce((s,i)=>s+(+i.balanceAmount||0),0);
+  const ctx2=document.getElementById('chartOutstanding').getContext('2d');
+  if(chartOutstanding) chartOutstanding.destroy();
+  chartOutstanding = new Chart(ctx2,{type:'doughnut',data:{labels:['Received','Outstanding'],datasets:[{data:[received,outstanding],backgroundColor:['#198754','#dc3545']}]}});
+}
+
+/* ================= SETTINGS ================= */
+function loadSettingsForm(){
+  const s=state.settings;
+  document.getElementById('setCompanyName').value=s.companyName||'';
+  document.getElementById('setAddress').value=s.address||'';
+  document.getElementById('setGst').value=s.gst||'';
+  document.getElementById('setPan').value=s.pan||'';
+  document.getElementById('setBankName').value=s.bankName||'';
+  document.getElementById('setAccNo').value=s.accountNumber||'';
+  document.getElementById('setIfsc').value=s.ifsc||'';
+  document.getElementById('setBranch').value=s.branch||'';
+  document.getElementById('setLogoUrl').value=s.logoUrl||'';
+  document.getElementById('setTerms').value=s.termsText||'';
+  document.getElementById('setGstPct').value=s.gstPercent||18;
+}
+function saveSettings(){
+  const data={
+    companyName:document.getElementById('setCompanyName').value,
+    address:document.getElementById('setAddress').value,
+    gst:document.getElementById('setGst').value,
+    pan:document.getElementById('setPan').value,
+    bankName:document.getElementById('setBankName').value,
+    accountNumber:document.getElementById('setAccNo').value,
+    ifsc:document.getElementById('setIfsc').value,
+    branch:document.getElementById('setBranch').value,
+    logoUrl:document.getElementById('setLogoUrl').value,
+    termsText:document.getElementById('setTerms').value,
+    gstPercent:+document.getElementById('setGstPct').value||18
+  };
+  db.collection('settings').doc('accountsCompany').set(data,{merge:true}).then(()=>toast('Settings saved'));
+}
+
+/* ================= REALTIME LISTENERS (read CRM data, write accounts data) ================= */
+function initListeners(){
+  db.collection('clients').onSnapshot(snap=>{ state.clients = snap.docs.map(d=>({id:d.id,...d.data()})); refreshCurrentView(); });
+  db.collection('manufacturers').onSnapshot(snap=>{ state.manufacturers = snap.docs.map(d=>({id:d.id,...d.data()})); refreshCurrentView(); });
+  db.collection('quotations').onSnapshot(snap=>{ state.quotations = snap.docs.map(d=>({id:d.id,...d.data()})); refreshCurrentView(); });
+  db.collection('purchaseOrders').onSnapshot(snap=>{ state.purchaseOrders = snap.docs.map(d=>({id:d.id,...d.data()})); refreshCurrentView(); });
+  db.collection('invoices').onSnapshot(snap=>{ state.invoices = snap.docs.map(d=>({id:d.id,...d.data()})); refreshCurrentView(); });
+  db.collection('receipts').onSnapshot(snap=>{ state.receipts = snap.docs.map(d=>({id:d.id,...d.data()})); refreshCurrentView(); });
+  db.collection('paymentHistory').orderBy('ts','desc').limit(200).onSnapshot(snap=>{ state.paymentHistory = snap.docs.map(d=>({id:d.id,...d.data()})); refreshCurrentView(); });
+  db.collection('users').onSnapshot(snap=>{ state.users = snap.docs.map(d=>({id:d.id,...d.data()})); });
+  db.collection('settings').doc('accountsCompany').onSnapshot(doc=>{ if(doc.exists) state.settings = Object.assign({}, state.settings, doc.data()); if(currentView==='settings') loadSettingsForm(); });
+}
+function refreshCurrentView(){
+  if(currentView==='dashboard') renderDashboard();
+  if(currentView==='poStatus') renderPOStatus(document.querySelector('#view-poStatus input')?document.querySelector('#view-poStatus input').value:'');
+  if(currentView==='generateInvoice') renderPendingInvoiceList('');
+  if(currentView==='invoices') renderInvoiceList('');
+  if(currentView==='receipts') renderReceiptList('');
+  if(currentView==='ledger'){ populateLedgerClientDropdown(); renderLedger(); }
+  if(currentView==='statement'){ populateStatementClientDropdown(); renderStatement(); }
+  if(currentView==='paymentHistory') renderPaymentHistory('');
+  if(currentView==='reports') renderReport();
+}
+</script>
+</body>
+</html>
